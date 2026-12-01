@@ -27,7 +27,7 @@ Subject: [PATCH] Restore Chromium Google sign-in and Sync paths
  .../chrome/browser/ui/chrome_pages.cc         | 19 -----
  .../browser/ui/startup/first_run_service.cc   | 29 -------
  .../startup/first_run_service_browsertest.cc  | 17 ----
- .../ui/views/profiles/profile_menu_view.cc    | 24 ------
+ .../ui/views/profiles/profile_menu_view.cc    | 20 -----
  .../ui/webui/settings/people_handler.cc       | 31 --------
  chromium_src/components/browser_sync/DEPS     |  5 +-
  .../browser_sync/common_controller_builder.cc | 11 ---
@@ -49,6 +49,7 @@ Subject: [PATCH] Restore Chromium Google sign-in and Sync paths
  ...-browser-signin-signin_promo_util.cc.patch | 31 --------
  .../chrome-browser-ui-chrome_pages.cc.patch   | 13 ----
  ...i-tabs-recent_tabs_sub_menu_model.cc.patch |  9 ---
+ ...ui-views-profiles-profile_menu_view.cc.patch | 22 ------
  ...-ui-webui-settings-people_handler.cc.patch | 28 -------
  ...ignin-public-base-signin_switches.cc.patch | 11 ---
  .../components-sync-base-features.cc.patch    | 21 -----
@@ -56,6 +57,7 @@ Subject: [PATCH] Restore Chromium Google sign-in and Sync paths
  .../people_page/sync_controls.ts.yaml         | 73 ------------------
  .../browser/signin/signin_promo_util.cc.yaml  | 32 --------
  .../tabs/recent_tabs_sub_menu_model.cc.yaml   | 13 ----
+ .../ui/views/profiles/profile_menu_view.cc.yaml | 18 -----
  .../ui/webui/settings/people_handler.cc.yaml  | 36 ---------
  .../ui/webui/signin/profile_picker_ui.cc.yaml | 11 ---
  .../public/base/signin_switches.cc.yaml       |  5 --
@@ -64,16 +66,18 @@ Subject: [PATCH] Restore Chromium Google sign-in and Sync paths
  .../sync/service/sync_auth_manager.cc.yaml    | 29 -------
  test/filters/components_unittests.filter      | 12 ---
  test/filters/unit_tests.filter                |  2 -
- 60 files changed, 30 insertions(+), 1195 deletions(-)
+ 62 files changed, 30 insertions(+), 1231 deletions(-)
  delete mode 100644 patches/chrome-browser-resources-settings-people_page-sync_controls.ts.patch
  delete mode 100644 patches/chrome-browser-signin-chrome_signin_helper.cc.patch
  delete mode 100644 patches/chrome-browser-signin-signin_promo_util.cc.patch
  delete mode 100644 patches/chrome-browser-ui-chrome_pages.cc.patch
+ delete mode 100644 patches/chrome-browser-ui-views-profiles-profile_menu_view.cc.patch
  delete mode 100644 patches/chrome-browser-ui-webui-settings-people_handler.cc.patch
  delete mode 100644 patches/components-sync-base-features.cc.patch
  delete mode 100644 patches/components-sync-service-sync_auth_manager.cc.patch
  delete mode 100644 rewrite/chrome/browser/resources/settings/people_page/sync_controls.ts.yaml
  delete mode 100644 rewrite/chrome/browser/signin/signin_promo_util.cc.yaml
+ delete mode 100644 rewrite/chrome/browser/ui/views/profiles/profile_menu_view.cc.yaml
  delete mode 100644 rewrite/chrome/browser/ui/webui/settings/people_handler.cc.yaml
  delete mode 100644 rewrite/chrome/browser/ui/webui/signin/profile_picker_ui.cc.yaml
  delete mode 100644 rewrite/components/sync/base/features.cc.yaml
@@ -839,10 +843,10 @@ index b4bfbf5c2..f75bbf455 100644
 -  IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME_SAVE
 -#undef IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME_SAVE
 diff --git a/chromium_src/chrome/browser/ui/views/profiles/profile_menu_view.cc b/chromium_src/chrome/browser/ui/views/profiles/profile_menu_view.cc
-index 21f8772c3..e15e8c61a 100644
+index d4c6461db..e15e8c61a 100644
 --- a/chromium_src/chrome/browser/ui/views/profiles/profile_menu_view.cc
 +++ b/chromium_src/chrome/browser/ui/views/profiles/profile_menu_view.cc
-@@ -3,28 +3,4 @@
+@@ -3,24 +3,4 @@
   * License, v. 2.0. If a copy of the MPL was not distributed with this file,
   * You can obtain one at http://mozilla.org/MPL/2.0/. */
  
@@ -866,11 +870,7 @@ index 21f8772c3..e15e8c61a 100644
 -
 -}  // namespace
 -
--#define SetProfileIdentityWithCallToAction(PARAMS) \
--  SetProfileIdentityWithCallToAction(BraveAdjustIdentitySectionParams(PARAMS))
--
  #include <chrome/browser/ui/views/profiles/profile_menu_view.cc>
--#undef SetProfileIdentityWithCallToAction
 diff --git a/chromium_src/chrome/browser/ui/webui/settings/people_handler.cc b/chromium_src/chrome/browser/ui/webui/settings/people_handler.cc
 index 33a445a95..2f79a125c 100644
 --- a/chromium_src/chrome/browser/ui/webui/settings/people_handler.cc
@@ -1485,6 +1485,34 @@ index a0f74bdca..738c13e2e 100644
  @@ -577,6 +577,8 @@ void RecentTabsSubMenuModel::BuildTabsFromOtherDevices() {
       CHECK(!session->GetSessionName().empty(), base::NotFatalUntil::M162);
       std::unique_ptr<ui::SimpleMenuModel> device_menu_model =
+diff --git a/patches/chrome-browser-ui-views-profiles-profile_menu_view.cc.patch b/patches/chrome-browser-ui-views-profiles-profile_menu_view.cc.patch
+deleted file mode 100644
+index faebd0afe..000000000
+--- a/patches/chrome-browser-ui-views-profiles-profile_menu_view.cc.patch
++++ /dev/null
+@@ -1,22 +0,0 @@
+-diff --git a/chrome/browser/ui/views/profiles/profile_menu_view.cc b/chrome/browser/ui/views/profiles/profile_menu_view.cc
+-index cea9a0572a71e3fa6fe5627113d08d4f61ac574a..78656447e4d54893367185de9f6daf0d6c2d8d91 100644
+---- a/chrome/browser/ui/views/profiles/profile_menu_view.cc
+-+++ b/chrome/browser/ui/views/profiles/profile_menu_view.cc
+-@@ -620,7 +620,7 @@ void ProfileMenuView::BuildGuestIdentity() {
+-   params.title = menu_title_;
+-   params.profile_image_padding = std::nearbyint(kIdentityInfoImageSize * 0.25f);
+-   params.profile_image = profiles::GetGuestAvatar();
+--  SetProfileIdentityWithCallToAction(std::move(params));
+-+  SetProfileIdentityWithCallToAction(BraveAdjustIdentitySectionParams(std::move(params)));
+- 
+-   if (GetWidget()) {
+-     GetWidget()->UpdateAccessibleNameForRootView();
+-@@ -926,7 +926,7 @@ void ProfileMenuView::BuildIdentityWithCallToAction() {
+-     return;
+-   }
+- 
+--  SetProfileIdentityWithCallToAction(GetIdentitySectionParams(*entry));
+-+  SetProfileIdentityWithCallToAction(BraveAdjustIdentitySectionParams(GetIdentitySectionParams(*entry)));
+- }
+- 
+- void ProfileMenuView::MaybeBuildBatchUploadButton() {
 diff --git a/patches/chrome-browser-ui-webui-settings-people_handler.cc.patch b/patches/chrome-browser-ui-webui-settings-people_handler.cc.patch
 deleted file mode 100644
 index 60fa109ab..000000000
@@ -1728,6 +1756,30 @@ index 0e0e0340c..9f3d7b391 100644
    - description: |
        Append a "more tabs" stub item when a device has more tabs than shown.
      regex:
+diff --git a/rewrite/chrome/browser/ui/views/profiles/profile_menu_view.cc.yaml b/rewrite/chrome/browser/ui/views/profiles/profile_menu_view.cc.yaml
+deleted file mode 100644
+index 58e14b761..000000000
+--- a/rewrite/chrome/browser/ui/views/profiles/profile_menu_view.cc.yaml
++++ /dev/null
+@@ -1,18 +0,0 @@
+-# Copyright (c) 2026 The Brave Authors. All rights reserved.
+-# This Source Code Form is subject to the terms of the Mozilla Public
+-# License, v. 2.0. If a copy of the MPL was not distributed with this file,
+-# You can obtain one at https://mozilla.org/MPL/2.0/.
+-
+-substitutions:
+-  - description: |
+-      Adjust identity section params before setting the profile identity.
+-
+-      Brave never shows the header, subtitle or action button. Both call sites
+-      are wrapped. BraveAdjustIdentitySectionParams() is defined in the
+-      chromium_src override. A regex is used because no dedicated rewriter
+-      covers wrapping a call argument, and rename_class does not apply to a
+-      method.
+-    regex:
+-      re_pattern: '(\bSetProfileIdentityWithCallToAction\()(.+)(\);)'
+-      replace: '\1BraveAdjustIdentitySectionParams(\2)\3'
+-    count: 2
 diff --git a/rewrite/chrome/browser/ui/webui/settings/people_handler.cc.yaml b/rewrite/chrome/browser/ui/webui/settings/people_handler.cc.yaml
 deleted file mode 100644
 index 832f082af..000000000

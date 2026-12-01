@@ -20,7 +20,7 @@ and launches pinned windows through the stable launcher.
 Google credentials and local browser profiles are excluded. The Brave client
 service key is supplied through an Actions secret and compiled into the browser.
 
-The current patch base and minimum automatically selected source is **v1.102.47**
+The current patch base and minimum automatically selected source is **v1.102.54**
 (Chromium 159). Patch 0001 follows its nested Lit Settings templates and removes
 the Brave Sync rewrites that would override Chromium's Google account flow.
 Earlier patch revisions remain available in Git history.

@@ -7,6 +7,7 @@ using Microsoft.Win32;
 
 const string oldTag = "v1.99.8-sync.r1.0123456789ab";
 const string newTag = "v1.99.9-sync.r2.abcdef012345";
+const string oldFolder = oldTag + "-0123456789abcdef0123456789abcdef";
 var testRoot = Path.GetFullPath(Path.Combine("work", "native-updater-tests-" + Guid.NewGuid().ToString("N")));
 Directory.CreateDirectory(testRoot);
 int passed = 0;
@@ -67,10 +68,10 @@ object Release(string tag, byte[] payload, string channel = "nightly", bool draf
 (Updater Updater, FakeGitHub GitHub) Fixture(string name, byte[] payload, string tag = newTag, string? url = null)
 {
     var root = Path.Combine(testRoot, name);
-    Directory.CreateDirectory(Path.Combine(root, "versions", "old"));
-    File.WriteAllText(Path.Combine(root, "versions", "old", "brave.exe"), "fixture");
+    Directory.CreateDirectory(Path.Combine(root, "versions", oldFolder));
+    File.WriteAllText(Path.Combine(root, "versions", oldFolder, "brave.exe"), "fixture");
     Updater.AtomicWrite(Path.Combine(root, "installation.json"), new Installation(Updater.Repository, "nightly"), Models.Default.Installation);
-    Updater.AtomicWrite(Path.Combine(root, "current.json"), new InstalledVersion(oldTag, "versions/old/brave.exe", "2026-10-01T00:00:00Z"), Models.Default.InstalledVersion);
+    Updater.AtomicWrite(Path.Combine(root, "current.json"), new InstalledVersion(oldTag, $"versions/{oldFolder}/brave.exe", "2026-10-01T00:00:00Z"), Models.Default.InstalledVersion);
     var github = new FakeGitHub(JsonSerializer.Serialize(new[] { Release(tag, payload, url: url) }), payload,
         Convert.ToHexStringLower(SHA256.HashData(payload)) + $"  brave-chrome-sync-{tag}-windows-x64.zip\n");
     return (new Updater(root, new HttpClient(github)), github);
@@ -93,13 +94,31 @@ await Test("stage, restart activation and rollback pointer", async () => {
     await updater.CheckAsync(statuses.Add);
     Assert(updater.ReadVersion().Tag == oldTag, "Changed running version before relaunch");
     Assert(updater.ReadVersion("pending.json").Tag == newTag && statuses.Last().Status == "ready", "No ready update");
+    Assert(updater.ReadVersion("pending.json").Browser == $"versions/{newTag}/brave.exe", "Staged browser path includes the temporary identifier");
+    Assert(Directory.GetDirectories(updater.PathInRoot("versions")).Length == 2, "Temporary directory remains after promotion");
     Assert(statuses.Any(s => s.Status == "updating"), "No download progress");
     await updater.CheckAsync(statuses.Add);
     Assert(github.Downloads == 1, "Downloaded an already staged update again");
     await updater.ActivateAsync();
-    Assert(updater.ReadVersion().Tag == newTag && updater.ReadVersion("previous.json").Tag == oldTag, "Activation did not retain previous version");
+    Assert(updater.ReadVersion().Browser == $"versions/{newTag}/brave.exe", "Activation did not use the release directory");
+    Assert(updater.ReadVersion("previous.json").Browser == $"versions/{oldFolder}/brave.exe", "Activation did not retain the legacy rollback path");
     await updater.CheckAsync(statuses.Add);
     Assert(statuses.Last().Status == "updated", "Current version not reported as up to date");
+});
+
+await Test("an occupied release directory keeps its files during update staging", async () => {
+    var (updater, github) = Fixture("occupied-folder", Payload());
+    var target = updater.PathInRoot($"versions/{newTag}");
+    Directory.CreateDirectory(target);
+    var existingBrowser = Path.Combine(target, "brave.exe");
+    File.WriteAllText(existingBrowser, "existing executable");
+    await updater.CheckAsync(_ => { });
+    var pending = updater.ReadVersion("pending.json");
+    Assert(pending.Tag == newTag && pending.Browser.StartsWith($"versions/{newTag}-", StringComparison.Ordinal),
+           "Update did not use a separate directory for an occupied release path");
+    Assert(File.ReadAllText(existingBrowser) == "existing executable", "Staging replaced the existing executable");
+    await updater.CheckAsync(_ => { });
+    Assert(github.Downloads == 1, "Downloaded an already staged update again");
 });
 
 await Test("missing installed browser explains how to diagnose quarantine", () => {
@@ -135,6 +154,7 @@ foreach (var entry in new[] { "../escape.exe", "/absolute.exe", "C:/escape.exe",
 await Test("payload release identity must match", async () => {
     var (updater, _) = Fixture("identity", Payload(oldTag));
     await Reject(() => updater.CheckAsync(_ => { }));
+    Assert(!Directory.Exists(updater.PathInRoot($"versions/{newTag}")), "Unverified payload was promoted");
 });
 
 await Test("missing browser rejected", async () => {

@@ -201,9 +201,9 @@ public sealed class Updater(string root, HttpClient http)
             if (Convert.ToHexStringLower(await SHA256.HashDataAsync(stream)) != checksum)
                 throw new InvalidDataException("Downloaded update failed SHA-256 verification");
         report(new("updating", 95, tag));
-        var folder = "versions/" + identifier;
-        Extract(download, PathInRoot(folder));
-        var browsers = Directory.GetFiles(PathInRoot(folder), "*.exe", SearchOption.AllDirectories)
+        var stagingPath = PathInRoot("versions/" + identifier);
+        Extract(download, stagingPath);
+        var browsers = Directory.GetFiles(stagingPath, "*.exe", SearchOption.AllDirectories)
             .Where(p => Path.GetFileName(p).Equals("brave.exe", StringComparison.OrdinalIgnoreCase) ||
                         Path.GetFileName(p).Equals("chrome.exe", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (browsers.Length != 1) throw new InvalidDataException("Missing or ambiguous browser executable");
@@ -213,7 +213,19 @@ public sealed class Updater(string root, HttpClient http)
             !File.Exists(Path.Combine(app, "SyncUpdater.exe")) || !File.Exists(Path.Combine(app, "chrome.dll")))
             throw new InvalidDataException("Update payload identity or updater is missing");
         File.WriteAllText(Path.Combine(app, "sync-install-root.txt"), Root);
-        var browserRelative = Path.GetRelativePath(Root, browsers[0]).Replace('\\', '/');
+        var browserInPayload = Path.GetRelativePath(stagingPath, browsers[0]);
+        var releasePath = PathInRoot("versions/" + tag);
+        var installedPath = stagingPath;
+        if (!Path.Exists(releasePath))
+        {
+            try
+            {
+                Directory.Move(stagingPath, releasePath);
+                installedPath = releasePath;
+            }
+            catch (IOException) when (Path.Exists(releasePath)) { }
+        }
+        var browserRelative = Path.GetRelativePath(Root, Path.Combine(installedPath, browserInPayload)).Replace('\\', '/');
         AtomicWrite(PathInRoot("pending.json"), new InstalledVersion(tag, browserRelative, published), Models.Default.InstalledVersion);
         AtomicWrite(PathInRoot("last-check.json"), new UpdateStatus("checked", Message: DateTimeOffset.UtcNow.ToString("O"), Done: true), Models.Default.UpdateStatus);
         // Only our verified disposable download is removed; installed versions remain for rollback.

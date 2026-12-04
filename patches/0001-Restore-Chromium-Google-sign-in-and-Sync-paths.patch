@@ -144,9 +144,7 @@ diff --git a/browser/brave_content_browser_client.cc b/browser/brave_content_bro
 index 3e730d902..0d97a6f0c 100644
 --- a/browser/brave_content_browser_client.cc
 +++ b/browser/brave_content_browser_client.cc
-@@ -117,6 +117,7 @@
- #include "chrome/browser/profiles/profile_io_data.h"
- #include "chrome/browser/search_engines/template_url_service_factory.h"
+@@ -119,4 +119,5 @@
  #include "chrome/common/url_constants.h"
 +#include "chrome/common/webui_url_constants.h"
  #include "chrome/grit/branded_strings.h"
@@ -257,14 +255,10 @@ diff --git a/browser/ui/webui/brave_settings_ui.cc b/browser/ui/webui/brave_sett
 index 61f814134..c741850f6 100644
 --- a/browser/ui/webui/brave_settings_ui.cc
 +++ b/browser/ui/webui/brave_settings_ui.cc
-@@ -26,7 +26,6 @@
- #include "brave/browser/ui/webui/settings/brave_appearance_handler.h"
- #include "brave/browser/ui/webui/settings/brave_default_extensions_handler.h"
+@@ -28,3 +28,2 @@
  #include "brave/browser/ui/webui/settings/brave_privacy_handler.h"
 -#include "brave/browser/ui/webui/settings/brave_sync_handler.h"
  #include "brave/browser/ui/webui/settings/default_brave_shields_handler.h"
- #include "brave/components/ai_chat/core/common/buildflags/buildflags.h"
- #include "brave/components/brave_account/brave_account_service.h"
 @@ -168,7 +167,6 @@ BraveSettingsUI::BraveSettingsUI(content::WebUI* web_ui) : SettingsUI(web_ui) {
    web_ui->AddMessageHandler(std::make_unique<DefaultBraveShieldsHandler>());
    web_ui->AddMessageHandler(std::make_unique<BraveDefaultExtensionsHandler>());

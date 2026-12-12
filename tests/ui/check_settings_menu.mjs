@@ -6,6 +6,7 @@ const brave = path.resolve(process.argv[2]);
 const {version, original, generated} = await mangleSettingsTemplate(brave, 'settings_menu');
 const element = {
   settingsRefresh2026Enabled_: false,
+  getRouteIcon_: (route) => route,
   shouldHideMenuItem_: () => false,
   showAiPageMenuItem_: () => true,
   hideBottomMenuSeparator_: () => false,

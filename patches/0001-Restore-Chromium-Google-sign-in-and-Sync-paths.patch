@@ -1,4 +1,4 @@
-From deeab461cd85360a79b969fd79712a2ba741415e Mon Sep 17 00:00:00 2001
+From 5a56f1cc625b5aa6ad5eea1572958f0e7569b231 Mon Sep 17 00:00:00 2001
 From: Brave Chrome Sync build <build@users.noreply.github.com>
 Date: Mon, 9 Nov 2026 15:25:05 +0100
 Subject: [PATCH] Restore Chromium Google sign-in and Sync paths
@@ -24,9 +24,8 @@ Subject: [PATCH] Restore Chromium Google sign-in and Sync paths
  .../browser/signin/chrome_signin_helper.cc    |  7 --
  .../browser/signin/signin_promo_unittest.cc   | 75 ------------------
  .../browser/sync/sync_service_factory.cc      | 15 +---
- .../chrome/browser/ui/chrome_pages.cc         | 19 -----
- .../browser/ui/startup/first_run_service.cc   | 29 -------
- .../startup/first_run_service_browsertest.cc  | 17 ----
+ .../chrome/browser/ui/chrome_pages.cc         |  2 -
+ .../browser/ui/startup/first_run_service.cc   | 41 ----------
  .../ui/views/profiles/profile_menu_view.cc    | 20 -----
  .../ui/webui/settings/people_handler.cc       | 31 --------
  chromium_src/components/browser_sync/DEPS     |  5 +-
@@ -44,39 +43,49 @@ Subject: [PATCH] Restore Chromium Google sign-in and Sync paths
  .../sync/service/sync_service_impl.cc         | 59 --------------
  .../sync/service/sync_user_settings_impl.cc   | 15 ++--
  .../device_info_sync_bridge.cc                |  5 +-
- ...ettings-people_page-sync_controls.ts.patch | 60 ---------------
+ ...ettings-people_page-sync_controls.ts.patch | 59 --------------
  ...owser-signin-chrome_signin_helper.cc.patch | 12 ---
  ...-browser-signin-signin_promo_util.cc.patch | 31 --------
- .../chrome-browser-ui-chrome_pages.cc.patch   | 13 ----
+ .../chrome-browser-ui-chrome_pages.cc.patch   | 14 ----
+ ...wser-ui-startup-first_run_service.cc.patch | 13 ----
+ ...tup-first_run_service_browsertest.cc.patch | 21 -----
  ...i-tabs-recent_tabs_sub_menu_model.cc.patch |  9 ---
- ...ui-views-profiles-profile_menu_view.cc.patch | 22 ------
+ ...-views-profiles-profile_menu_view.cc.patch | 22 ------
  ...-ui-webui-settings-people_handler.cc.patch | 28 -------
  ...ignin-public-base-signin_switches.cc.patch | 11 ---
- .../components-sync-base-features.cc.patch    | 21 -----
+ .../components-sync-base-features.cc.patch    | 24 ------
  ...ts-sync-service-sync_auth_manager.cc.patch | 16 ----
- .../people_page/sync_controls.ts.yaml         | 73 ------------------
+ .../people_page/sync_controls.ts.yaml         | 72 -----------------
  .../browser/signin/signin_promo_util.cc.yaml  | 32 --------
+ .../chrome/browser/ui/chrome_pages.cc.yaml    | 18 -----
+ .../ui/startup/first_run_service.cc.yaml      | 24 ------
+ .../first_run_service_browsertest.cc.yaml     | 18 -----
  .../tabs/recent_tabs_sub_menu_model.cc.yaml   | 13 ----
- .../ui/views/profiles/profile_menu_view.cc.yaml | 18 -----
+ .../views/profiles/profile_menu_view.cc.yaml  | 18 -----
  .../ui/webui/settings/people_handler.cc.yaml  | 36 ---------
  .../ui/webui/signin/profile_picker_ui.cc.yaml | 11 ---
  .../public/base/signin_switches.cc.yaml       |  5 --
- rewrite/components/sync/base/features.cc.yaml | 31 --------
- rewrite/components/sync/base/features.h.yaml  | 14 ----
+ rewrite/components/sync/base/features.cc.yaml | 28 -------
+ rewrite/components/sync/base/features.h.yaml  | 23 ------
  .../sync/service/sync_auth_manager.cc.yaml    | 29 -------
- test/filters/components_unittests.filter      | 12 ---
+ test/filters/components_unittests.filter      | 16 ----
  test/filters/unit_tests.filter                |  2 -
- 62 files changed, 30 insertions(+), 1231 deletions(-)
+ 66 files changed, 30 insertions(+), 1315 deletions(-)
  delete mode 100644 patches/chrome-browser-resources-settings-people_page-sync_controls.ts.patch
  delete mode 100644 patches/chrome-browser-signin-chrome_signin_helper.cc.patch
  delete mode 100644 patches/chrome-browser-signin-signin_promo_util.cc.patch
  delete mode 100644 patches/chrome-browser-ui-chrome_pages.cc.patch
+ delete mode 100644 patches/chrome-browser-ui-startup-first_run_service.cc.patch
+ delete mode 100644 patches/chrome-browser-ui-startup-first_run_service_browsertest.cc.patch
  delete mode 100644 patches/chrome-browser-ui-views-profiles-profile_menu_view.cc.patch
  delete mode 100644 patches/chrome-browser-ui-webui-settings-people_handler.cc.patch
  delete mode 100644 patches/components-sync-base-features.cc.patch
  delete mode 100644 patches/components-sync-service-sync_auth_manager.cc.patch
  delete mode 100644 rewrite/chrome/browser/resources/settings/people_page/sync_controls.ts.yaml
  delete mode 100644 rewrite/chrome/browser/signin/signin_promo_util.cc.yaml
+ delete mode 100644 rewrite/chrome/browser/ui/chrome_pages.cc.yaml
+ delete mode 100644 rewrite/chrome/browser/ui/startup/first_run_service.cc.yaml
+ delete mode 100644 rewrite/chrome/browser/ui/startup/first_run_service_browsertest.cc.yaml
  delete mode 100644 rewrite/chrome/browser/ui/views/profiles/profile_menu_view.cc.yaml
  delete mode 100644 rewrite/chrome/browser/ui/webui/settings/people_handler.cc.yaml
  delete mode 100644 rewrite/chrome/browser/ui/webui/signin/profile_picker_ui.cc.yaml
@@ -141,16 +150,18 @@ index e400bf3ce..bbf421897 100644
    if (!base::FeatureList::IsEnabled(brave_sync::features::kBraveSync)) {
      // Disable sync temporarily
 diff --git a/browser/brave_content_browser_client.cc b/browser/brave_content_browser_client.cc
-index 3e730d902..0d97a6f0c 100644
+index 069a7bc28..344ee0646 100644
 --- a/browser/brave_content_browser_client.cc
 +++ b/browser/brave_content_browser_client.cc
-@@ -119,4 +119,5 @@
+@@ -118,6 +118,7 @@
+ #include "chrome/browser/search_engines/template_url_service_factory.h"
+ #include "chrome/common/pref_names.h"
  #include "chrome/common/url_constants.h"
 +#include "chrome/common/webui_url_constants.h"
  #include "chrome/grit/branded_strings.h"
  #include "components/content_settings/browser/page_specific_content_settings.h"
  #include "components/content_settings/core/browser/host_content_settings_map.h"
-@@ -1640,12 +1641,12 @@ bool BraveContentBrowserClient::HandleURLOverrideRewrite(
+@@ -1670,12 +1671,12 @@ bool BraveContentBrowserClient::HandleURLOverrideRewrite(
      return false;
    }
  
@@ -179,10 +190,10 @@ index a25559275..a2d5ca25c 100644
  #if !BUILDFLAG(IS_ANDROID)
    EXPECT_FALSE(chrome_test_utils::GetProfile(this)->GetPrefs()->GetBoolean(
 diff --git a/browser/browser_context_keyed_service_factories.cc b/browser/browser_context_keyed_service_factories.cc
-index c46547acc..c4eeffbfe 100644
+index 6024d9586..11f9f1c77 100644
 --- a/browser/browser_context_keyed_service_factories.cc
 +++ b/browser/browser_context_keyed_service_factories.cc
-@@ -22,7 +22,6 @@
+@@ -23,7 +23,6 @@
  #include "brave/browser/search_engines/search_engine_tracker.h"
  #include "brave/browser/serp_metrics/serp_metrics_service_factory.h"
  #include "brave/browser/skus/skus_service_factory.h"
@@ -190,7 +201,7 @@ index c46547acc..c4eeffbfe 100644
  #include "brave/browser/url_sanitizer/url_sanitizer_service_factory.h"
  #include "brave/browser/webcompat_reporter/webcompat_reporter_service_factory.h"
  #include "brave/components/ai_chat/core/common/buildflags/buildflags.h"
-@@ -211,7 +210,6 @@ void EnsureBrowserContextKeyedServiceFactoriesBuilt() {
+@@ -212,7 +211,6 @@ void EnsureBrowserContextKeyedServiceFactoriesBuilt() {
    request_otr::RequestOTRServiceFactory::GetInstance();
  #endif
  
@@ -219,10 +230,10 @@ index 83ea2376d..2c9779573 100644
      braveWallet: loadTimeData.getBoolean('isBraveWalletAllowed'),
      // </if>
 diff --git a/browser/resources/settings/brave_routes.ts b/browser/resources/settings/brave_routes.ts
-index 81dd31c04..6840f94cf 100644
+index e744f1e3d..4b5d7a020 100644
 --- a/browser/resources/settings/brave_routes.ts
 +++ b/browser/resources/settings/brave_routes.ts
-@@ -150,9 +150,6 @@ export default function addBraveRoutes(r: Partial<SettingsRoutes>) {
+@@ -160,9 +160,6 @@ export default function addBraveRoutes(r: Partial<SettingsRoutes>) {
    if (r.SITE_SETTINGS_STORAGE_ACCESS) {
      delete r.SITE_SETTINGS_STORAGE_ACCESS
    }
@@ -232,7 +243,7 @@ index 81dd31c04..6840f94cf 100644
    // Delete identity docs and travel autofill routes. Also remove their views in
    // autofill_page_index.html.ts.lit_mangler.ts.
    if (r.IDENTITY_DOCS) {
-@@ -161,8 +158,4 @@ export default function addBraveRoutes(r: Partial<SettingsRoutes>) {
+@@ -171,8 +168,4 @@ export default function addBraveRoutes(r: Partial<SettingsRoutes>) {
    if (r.TRAVEL) {
      delete r.TRAVEL
    }
@@ -252,14 +263,18 @@ index 82c8e7668..acb4239ae 100644
 +  ProfileMenuView::BuildFeatureButtons();
  }
 diff --git a/browser/ui/webui/brave_settings_ui.cc b/browser/ui/webui/brave_settings_ui.cc
-index 61f814134..c741850f6 100644
+index 9ee971d82..bf143bb3e 100644
 --- a/browser/ui/webui/brave_settings_ui.cc
 +++ b/browser/ui/webui/brave_settings_ui.cc
-@@ -28,3 +28,2 @@
+@@ -26,7 +26,6 @@
+ #include "brave/browser/ui/webui/settings/brave_appearance_handler.h"
+ #include "brave/browser/ui/webui/settings/brave_default_extensions_handler.h"
  #include "brave/browser/ui/webui/settings/brave_privacy_handler.h"
 -#include "brave/browser/ui/webui/settings/brave_sync_handler.h"
  #include "brave/browser/ui/webui/settings/default_brave_shields_handler.h"
-@@ -168,7 +167,6 @@ BraveSettingsUI::BraveSettingsUI(content::WebUI* web_ui) : SettingsUI(web_ui) {
+ #include "brave/components/ai_chat/core/common/buildflags/buildflags.h"
+ #include "brave/components/brave_account/brave_account_dependent_services.h"
+@@ -170,7 +169,6 @@ BraveSettingsUI::BraveSettingsUI(content::WebUI* web_ui) : SettingsUI(web_ui) {
    web_ui->AddMessageHandler(std::make_unique<DefaultBraveShieldsHandler>());
    web_ui->AddMessageHandler(std::make_unique<BraveDefaultExtensionsHandler>());
    web_ui->AddMessageHandler(std::make_unique<BraveAppearanceHandler>());
@@ -268,7 +283,7 @@ index 61f814134..c741850f6 100644
    web_ui->AddMessageHandler(std::make_unique<BraveWalletHandler>());
  #endif
 diff --git a/build/commands/lib/buildArgs.ts b/build/commands/lib/buildArgs.ts
-index 98fe9b2bd..e11cb519f 100644
+index 145e3f39f..58de3dc85 100644
 --- a/build/commands/lib/buildArgs.ts
 +++ b/build/commands/lib/buildArgs.ts
 @@ -19,6 +19,7 @@ const FORWARD_ENV_CONFIG_VARS_TO_GN_ARGS = [
@@ -745,43 +760,30 @@ index a1a32a6b7..3e212cfc2 100644
  #include <chrome/browser/sync/sync_service_factory.cc>
  
 diff --git a/chromium_src/chrome/browser/ui/chrome_pages.cc b/chromium_src/chrome/browser/ui/chrome_pages.cc
-index 570fe31f2..83ee0b853 100644
+index 11fce1c47..83ee0b853 100644
 --- a/chromium_src/chrome/browser/ui/chrome_pages.cc
 +++ b/chromium_src/chrome/browser/ui/chrome_pages.cc
-@@ -3,23 +3,4 @@
+@@ -3,6 +3,4 @@
   * License, v. 2.0. If a copy of the MPL was not distributed with this file,
   * You can obtain one at http://mozilla.org/MPL/2.0/. */
  
--// It has caller in the same file
--#define BRAVE_GET_SETTINGS_URL \
--  GURL GetSettingsUrl_ChromiumImpl(std::string_view sub_page) {
--// BRAVE_GET_SETTINGS_URL
--
- #include <chrome/browser/ui/chrome_pages.cc>
--
--#undef BRAVE_GET_SETTINGS_URL
--
 -#include "brave/components/constants/webui_url_constants.h"
 -
--namespace chrome {
--
--GURL GetSettingsUrl(std::string_view sub_page) {
--  if (sub_page == chrome::kSyncSetupSubPage)
--    return chrome::GetSettingsUrl(kBraveSyncSetupPath);
--  return GetSettingsUrl_ChromiumImpl(sub_page);
--}
--
--}  // namespace chrome
+ #include <chrome/browser/ui/chrome_pages.cc>
 diff --git a/chromium_src/chrome/browser/ui/startup/first_run_service.cc b/chromium_src/chrome/browser/ui/startup/first_run_service.cc
-index a6266cdb5..f706a065a 100644
+index 8ea71fe58..f706a065a 100644
 --- a/chromium_src/chrome/browser/ui/startup/first_run_service.cc
 +++ b/chromium_src/chrome/browser/ui/startup/first_run_service.cc
-@@ -3,33 +3,4 @@
+@@ -3,45 +3,4 @@
   * License, v. 2.0. If a copy of the MPL was not distributed with this file,
   * You can obtain one at https://mozilla.org/MPL/2.0/. */
  
 -#include "chrome/browser/ui/startup/first_run_service.h"
 -
+-#include <string>
+-
+-#include "chrome/browser/browser_process.h"
+-#include "chrome/browser/profiles/profile.h"
 -#include "chrome/browser/profiles/profile_attributes_entry.h"
 -#include "chrome/browser/profiles/profile_attributes_storage.h"
 -#include "chrome/browser/profiles/profile_manager.h"
@@ -793,49 +795,31 @@ index a6266cdb5..f706a065a 100644
 -// have primary account, FirstRunService::FinishFirstRun ends up in the code
 -// path that picks enterprise profile name ("Work"). We don't want this
 -// change to happen, so we'll just use original profile name instead.
--#define FinalizeNewProfileSetup(PROFILE, NAME, IS_DEFAULT_NAME)                \
--  ProfileAttributesEntry* entry =                                              \
--      g_browser_process->profile_manager()                                     \
--          ->GetProfileAttributesStorage()                                      \
--          .GetProfileAttributesWithPath(profile_->GetPath());                  \
--  CHECK(entry);                                                                \
--  std::u16string original_name = entry->GetLocalProfileName();                 \
--  CHECK(!original_name.empty());                                               \
--  bool is_default =                                                            \
--      g_browser_process->profile_manager()                                     \
--          ->GetProfileAttributesStorage()                                      \
--          .IsDefaultProfileName(                                               \
--              original_name, /*include_check_for_legacy_profile_name=*/false); \
--  FinalizeNewProfileSetup(PROFILE, original_name, is_default)
+-namespace {
+-
+-// Called from the patched FirstRunService::FinishProfileSetUp() in place of
+-// FinalizeNewProfileSetup(); `profile_name` and `is_default_name` are ignored.
+-void BraveKeepOriginalProfileName(Profile* profile,
+-                                  std::u16string profile_name,
+-                                  bool is_default_name) {
+-  ProfileAttributesEntry* entry =
+-      g_browser_process->profile_manager()
+-          ->GetProfileAttributesStorage()
+-          .GetProfileAttributesWithPath(profile->GetPath());
+-  CHECK(entry);
+-  std::u16string original_name = entry->GetLocalProfileName();
+-  CHECK(!original_name.empty());
+-  bool is_default =
+-      g_browser_process->profile_manager()
+-          ->GetProfileAttributesStorage()
+-          .IsDefaultProfileName(
+-              original_name, /*include_check_for_legacy_profile_name=*/false);
+-  FinalizeNewProfileSetup(profile, original_name, is_default);
+-}
+-
+-}  // namespace
 -
  #include <chrome/browser/ui/startup/first_run_service.cc>
--#undef FinalizeNewProfileSetup
-diff --git a/chromium_src/chrome/browser/ui/startup/first_run_service_browsertest.cc b/chromium_src/chrome/browser/ui/startup/first_run_service_browsertest.cc
-index b4bfbf5c2..f75bbf455 100644
---- a/chromium_src/chrome/browser/ui/startup/first_run_service_browsertest.cc
-+++ b/chromium_src/chrome/browser/ui/startup/first_run_service_browsertest.cc
-@@ -3,21 +3,4 @@
-  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
-  * You can obtain one at https://mozilla.org/MPL/2.0/. */
- 
--#include "brave/grit/brave_generated_resources.h"
--#include "chrome/grit/generated_resources.h"
--
--// For FirstRunServicePolicyBrowserTest.OpenFirstRunIfNeeded/BrowserSignin_0:
--// Change test expectation: we don't allow FRE to change profile name to "Work",
--// so adjust the expected string to be the default profile name
--// CHROMIUM_SRC_INTERNAL_USE
--#define IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME_SAVE \
--  IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME
--#undef IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME
--#define IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME \
--  IDS_PROFILE_MENU_BRAVE_PLACEHOLDER_PROFILE_NAME
--
- #include <chrome/browser/ui/startup/first_run_service_browsertest.cc>
--#undef IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME
--#define IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME \
--  IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME_SAVE
--#undef IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME_SAVE
 diff --git a/chromium_src/chrome/browser/ui/views/profiles/profile_menu_view.cc b/chromium_src/chrome/browser/ui/views/profiles/profile_menu_view.cc
 index d4c6461db..e15e8c61a 100644
 --- a/chromium_src/chrome/browser/ui/views/profiles/profile_menu_view.cc
@@ -1321,29 +1305,28 @@ index 9ef260482..fc0c0c238 100644
  }  // namespace
 diff --git a/patches/chrome-browser-resources-settings-people_page-sync_controls.ts.patch b/patches/chrome-browser-resources-settings-people_page-sync_controls.ts.patch
 deleted file mode 100644
-index 3ae884213..000000000
+index fb36d3dc4..000000000
 --- a/patches/chrome-browser-resources-settings-people_page-sync_controls.ts.patch
 +++ /dev/null
-@@ -1,60 +0,0 @@
+@@ -1,59 +0,0 @@
 -diff --git a/chrome/browser/resources/settings/people_page/sync_controls.ts b/chrome/browser/resources/settings/people_page/sync_controls.ts
--index 92ecdf08dc486d871f854e41dc5f2ab23bf44984..300632289e096c49f7efeb38ba35aa8bb844539d 100644
+-index bb41fabcdb53507bb375ee5c400875de35f1f898..e6a435d8577a0926b57d75753db2a47221272c11 100644
 ---- a/chrome/browser/resources/settings/people_page/sync_controls.ts
 -+++ b/chrome/browser/resources/settings/people_page/sync_controls.ts
--@@ -102,6 +102,9 @@ export class SettingsSyncControlsElement extends
--       showBatchUploadPromo_: {type: Boolean},
+-@@ -100,6 +100,8 @@ export class SettingsSyncControlsElement extends
+-       isAccountSettingsPage_: {type: Boolean},
 - 
 -       batchUploadPromoHTML_: {type: String},
 -+
--+      isAiChatSyncEnabled_: {type: Boolean},
 -+      aiChatCheckboxLabel_: {type: String},
 -     };
 -   }
 - 
--@@ -122,6 +125,14 @@ export class SettingsSyncControlsElement extends
+-@@ -122,6 +124,14 @@ export class SettingsSyncControlsElement extends
 -   protected accessor batchUploadPromoHTML_: TrustedHTML =
 -       window.trustedTypes!.emptyHTML;
 - 
--+  protected accessor isAiChatSyncEnabled_: boolean =
+-+  protected readonly isAiChatSyncEnabled_: boolean =
 -+      loadTimeData.valueExists('isBraveSyncAIChatEnabled') &&
 -+      loadTimeData.getBoolean('isBraveSyncAIChatEnabled');
 -+  protected accessor aiChatCheckboxLabel_: string =
@@ -1354,7 +1337,7 @@ index 3ae884213..000000000
 -   override connectedCallback() {
 -     super.connectedCallback();
 - 
--@@ -147,7 +158,7 @@ export class SettingsSyncControlsElement extends
+-@@ -130,7 +140,7 @@ export class SettingsSyncControlsElement extends
 - 
 -     const router = Router.getInstance();
 -     const currentRoute = router.getCurrentRoute();
@@ -1363,7 +1346,7 @@ index 3ae884213..000000000
 -       this.syncBrowserProxy_.didNavigateToSyncPage();
 -     }
 -     if (currentRoute === routes.ACCOUNT) {
--@@ -361,6 +372,12 @@ export class SettingsSyncControlsElement extends
+-@@ -363,6 +373,12 @@ export class SettingsSyncControlsElement extends
 - 
 -   protected disableTypeCheckBox_(dataTypeManaged: boolean|undefined|null):
 -       boolean {
@@ -1376,7 +1359,7 @@ index 3ae884213..000000000
 -     if (!this.syncStatus) {
 -       return true;
 -     }
--@@ -370,7 +387,7 @@ export class SettingsSyncControlsElement extends
+-@@ -372,7 +388,7 @@ export class SettingsSyncControlsElement extends
 -     }
 - 
 -     if (this.syncStatus.signedInState === SignedInState.SYNCING) {
@@ -1387,12 +1370,12 @@ index 3ae884213..000000000
 -     // Toggles should be disabled on the account settings page if sync is
 diff --git a/patches/chrome-browser-signin-chrome_signin_helper.cc.patch b/patches/chrome-browser-signin-chrome_signin_helper.cc.patch
 deleted file mode 100644
-index 7766da62e..000000000
+index a7cce89d2..000000000
 --- a/patches/chrome-browser-signin-chrome_signin_helper.cc.patch
 +++ /dev/null
 @@ -1,12 +0,0 @@
 -diff --git a/chrome/browser/signin/chrome_signin_helper.cc b/chrome/browser/signin/chrome_signin_helper.cc
--index 368aec8b17d25a17b15fd51ef188bff733a751bc..268393f1d969b03cab72b40500ebdfb0a4abd9f7 100644
+-index 1f1cf41cdb6d5ddce0f8438330dfe1c587b76506..882586475265ce93fa3aa0016fb5ff0269c7910b 100644
 ---- a/chrome/browser/signin/chrome_signin_helper.cc
 -+++ b/chrome/browser/signin/chrome_signin_helper.cc
 -@@ -269,6 +269,7 @@ void ProcessMirrorHeader(
@@ -1442,54 +1425,101 @@ index c79e04bda..000000000
 -   if (!batch_upload) {
 diff --git a/patches/chrome-browser-ui-chrome_pages.cc.patch b/patches/chrome-browser-ui-chrome_pages.cc.patch
 deleted file mode 100644
-index 37889a1ed..000000000
+index 990307a47..000000000
 --- a/patches/chrome-browser-ui-chrome_pages.cc.patch
 +++ /dev/null
-@@ -1,13 +0,0 @@
+@@ -1,14 +0,0 @@
 -diff --git a/chrome/browser/ui/chrome_pages.cc b/chrome/browser/ui/chrome_pages.cc
--index ce0f03d8c6a17f5deff92cddf07d20784a37f9fd..8825f107f11fbc24f6688010090154777bf3a092 100644
+-index 7826c64b1336bc016ba5f75d4129689b28d25493..d0511cb454d100368db827dc5deef0d83ef75c1d 100644
 ---- a/chrome/browser/ui/chrome_pages.cc
 -+++ b/chrome/browser/ui/chrome_pages.cc
--@@ -435,7 +435,7 @@ void ShowSlow(BrowserWindowInterface* browser) {
-- #endif
+-@@ -442,6 +442,9 @@ void ShowSlow(BrowserWindowInterface* browser) {
 - }
 - 
---GURL GetSettingsUrl(std::string_view sub_page) {
--+BRAVE_GET_SETTINGS_URL
+- GURL GetSettingsUrl(std::string_view sub_page) {
+-+  if (sub_page == kSyncSetupSubPage) {
+-+    return GetSettingsUrl(kBraveSyncSetupPath);
+-+  }
 -   return GURL(base::StrCat({kChromeUISettingsURL, sub_page}));
 - }
 - 
+diff --git a/patches/chrome-browser-ui-startup-first_run_service.cc.patch b/patches/chrome-browser-ui-startup-first_run_service.cc.patch
+deleted file mode 100644
+index a1ca853ab..000000000
+--- a/patches/chrome-browser-ui-startup-first_run_service.cc.patch
++++ /dev/null
+@@ -1,13 +0,0 @@
+-diff --git a/chrome/browser/ui/startup/first_run_service.cc b/chrome/browser/ui/startup/first_run_service.cc
+-index 0ab672afcd6f86bb7e778a7d97176a575e86fcd0..3ae44ce292688485d9f2ff2145628f40a4b113b4 100644
+---- a/chrome/browser/ui/startup/first_run_service.cc
+-+++ b/chrome/browser/ui/startup/first_run_service.cc
+-@@ -203,7 +203,7 @@ void FirstRunService::FinishProfileSetUp(std::u16string profile_name) {
+- 
+-   profile_name_resolver_.reset();
+-   CHECK(!profile_name.empty(), base::NotFatalUntil::M162);
+--  FinalizeNewProfileSetup(&profile_.get(), profile_name,
+-+  BraveKeepOriginalProfileName(&profile_.get(), profile_name,
+-                           /*is_default_name=*/false);
+- }
+- 
+diff --git a/patches/chrome-browser-ui-startup-first_run_service_browsertest.cc.patch b/patches/chrome-browser-ui-startup-first_run_service_browsertest.cc.patch
+deleted file mode 100644
+index baf69a18d..000000000
+--- a/patches/chrome-browser-ui-startup-first_run_service_browsertest.cc.patch
++++ /dev/null
+@@ -1,21 +0,0 @@
+-diff --git a/chrome/browser/ui/startup/first_run_service_browsertest.cc b/chrome/browser/ui/startup/first_run_service_browsertest.cc
+-index 6d038b4eefa9a2bc4bc4eb6f0194136ea38569dd..92d3c381f47efd91680213f341b89fdeec28e486 100644
+---- a/chrome/browser/ui/startup/first_run_service_browsertest.cc
+-+++ b/chrome/browser/ui/startup/first_run_service_browsertest.cc
+-@@ -16,6 +16,7 @@
+- #include "base/test/metrics/histogram_tester.h"
+- #include "base/test/scoped_feature_list.h"
+- #include "base/test/test_future.h"
+-+#include "brave/grit/brave_generated_resources.h"
+- #include "chrome/browser/browser_process.h"
+- #include "chrome/browser/policy/chrome_browser_policy_connector.h"
+- #include "chrome/browser/profiles/profile_test_util.h"
+-@@ -347,7 +348,7 @@ IN_PROC_BROWSER_TEST_P(FirstRunServicePolicyBrowserTest, OpenFirstRunIfNeeded) {
+-   // finalisation is not expected to happen, so the default name should remain.
+-   if (!GetParam().should_open_fre && !signin_util::IsForceSigninEnabled()) {
+-     expected_profile_name = l10n_util::GetStringUTF16(
+--        IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME);
+-+        IDS_PROFILE_MENU_BRAVE_PLACEHOLDER_PROFILE_NAME);
+-   }
+- 
+-   if (expected_profile_name.has_value()) {
 diff --git a/patches/chrome-browser-ui-tabs-recent_tabs_sub_menu_model.cc.patch b/patches/chrome-browser-ui-tabs-recent_tabs_sub_menu_model.cc.patch
-index a0f74bdca..738c13e2e 100644
+index 23ba4ead4..5af6556a2 100644
 --- a/patches/chrome-browser-ui-tabs-recent_tabs_sub_menu_model.cc.patch
 +++ b/patches/chrome-browser-ui-tabs-recent_tabs_sub_menu_model.cc.patch
 @@ -2,15 +2,6 @@ diff --git a/chrome/browser/ui/tabs/recent_tabs_sub_menu_model.cc b/chrome/brows
- index 947431ce2dc385c35d18f22c2fd101d32ac3945b..dd72244a06382cce56d4181fbb7fdb502fd75a92 100644
+ index ba51b90fabb2fa377f3d7ea64c0400998fc56853..6c6433ef0a8ed661ac47d14f8947c85909a5a32d 100644
  --- a/chrome/browser/ui/tabs/recent_tabs_sub_menu_model.cc
  +++ b/chrome/browser/ui/tabs/recent_tabs_sub_menu_model.cc
--@@ -534,7 +534,7 @@ void RecentTabsSubMenuModel::BuildTabsFromOtherDevices() {
--   std::vector<raw_ptr<const sync_sessions::SyncedSession, VectorExperimental>>
--       sessions;
--   if (!open_tabs || !open_tabs->GetAllForeignSessions(&sessions)) {
+-@@ -537,7 +537,7 @@ void RecentTabsSubMenuModel::BuildTabsFromOtherDevices() {
+-   if (!open_tabs || !open_tabs->GetAllForeignSessions(
+-                         &sessions, sync_sessions::OpenTabsUIDelegate::
+-                                        ForeignSessionFilter::kPresentable)) {
 --    if (open_tabs) {
 -+    if ((true)) {
 -       AddItemWithStringId(IDC_RECENT_TABS_NO_DEVICE_TABS,
 -                           IDS_RECENT_TABS_NO_DEVICE_TABS);
--     } else if (syncer::IsReplaceSyncPromosWithSignInPromosEnabled()) {
- @@ -577,6 +577,8 @@ void RecentTabsSubMenuModel::BuildTabsFromOtherDevices() {
+-     } else {
+ @@ -572,6 +572,8 @@ void RecentTabsSubMenuModel::BuildTabsFromOtherDevices() {
       CHECK(!session->GetSessionName().empty(), base::NotFatalUntil::M162);
       std::unique_ptr<ui::SimpleMenuModel> device_menu_model =
 diff --git a/patches/chrome-browser-ui-views-profiles-profile_menu_view.cc.patch b/patches/chrome-browser-ui-views-profiles-profile_menu_view.cc.patch
 deleted file mode 100644
-index faebd0afe..000000000
+index 57dec6c56..000000000
 --- a/patches/chrome-browser-ui-views-profiles-profile_menu_view.cc.patch
 +++ /dev/null
 @@ -1,22 +0,0 @@
 -diff --git a/chrome/browser/ui/views/profiles/profile_menu_view.cc b/chrome/browser/ui/views/profiles/profile_menu_view.cc
--index cea9a0572a71e3fa6fe5627113d08d4f61ac574a..78656447e4d54893367185de9f6daf0d6c2d8d91 100644
+-index fe8ee0e09f1818c291bfc6ce31fd5ee77dd61719..fdf3ade676bb66a906fea87ca51b9a77a3c76048 100644
 ---- a/chrome/browser/ui/views/profiles/profile_menu_view.cc
 -+++ b/chrome/browser/ui/views/profiles/profile_menu_view.cc
--@@ -620,7 +620,7 @@ void ProfileMenuView::BuildGuestIdentity() {
+-@@ -637,7 +637,7 @@ void ProfileMenuView::BuildGuestIdentity() {
 -   params.title = menu_title_;
 -   params.profile_image_padding = std::nearbyint(kIdentityInfoImageSize * 0.25f);
 -   params.profile_image = profiles::GetGuestAvatar();
@@ -1498,7 +1528,7 @@ index faebd0afe..000000000
 - 
 -   if (GetWidget()) {
 -     GetWidget()->UpdateAccessibleNameForRootView();
--@@ -926,7 +926,7 @@ void ProfileMenuView::BuildIdentityWithCallToAction() {
+-@@ -943,7 +943,7 @@ void ProfileMenuView::BuildIdentityWithCallToAction() {
 -     return;
 -   }
 - 
@@ -1509,15 +1539,15 @@ index faebd0afe..000000000
 - void ProfileMenuView::MaybeBuildBatchUploadButton() {
 diff --git a/patches/chrome-browser-ui-webui-settings-people_handler.cc.patch b/patches/chrome-browser-ui-webui-settings-people_handler.cc.patch
 deleted file mode 100644
-index 60fa109ab..000000000
+index 502112a64..000000000
 --- a/patches/chrome-browser-ui-webui-settings-people_handler.cc.patch
 +++ /dev/null
 @@ -1,28 +0,0 @@
 -diff --git a/chrome/browser/ui/webui/settings/people_handler.cc b/chrome/browser/ui/webui/settings/people_handler.cc
--index 954fdc451e90a1d26278fc71bae22ed57052a215..53bbc83356509a1da02a2c69db6606a995fc819a 100644
+-index 8254f013b72cbd6829f80d1b4f284129636d5237..a8fa4554d04af2fa03efd03465e96658c6dab657 100644
 ---- a/chrome/browser/ui/webui/settings/people_handler.cc
 -+++ b/chrome/browser/ui/webui/settings/people_handler.cc
--@@ -1154,6 +1154,7 @@ void PeopleHandler::OnSyncShutdown(syncer::SyncService* sync_service) {
+-@@ -1153,6 +1153,7 @@ void PeopleHandler::OnSyncShutdown(syncer::SyncService* sync_service) {
 - 
 - void PeopleHandler::BeforeUnloadDialogCancelled() {
 -   // The before unload dialog is only shown during the first sync setup.
@@ -1525,7 +1555,7 @@ index 60fa109ab..000000000
 -   CHECK(IdentityManagerFactory::GetForProfile(profile_)->HasPrimaryAccount(
 -             signin::ConsentLevel::kSync),
 -         base::NotFatalUntil::M162);
--@@ -1206,6 +1207,7 @@ base::DictValue PeopleHandler::GetSyncStatusDictionary() const {
+-@@ -1205,6 +1206,7 @@ base::DictValue PeopleHandler::GetSyncStatusDictionary() const {
 -           !service->GetUserSettings()->IsInitialSyncFeatureSetupComplete() &&
 -           identity_manager->HasPrimaryAccount(signin::ConsentLevel::kSync));
 - 
@@ -1533,7 +1563,7 @@ index 60fa109ab..000000000
 -   SyncStatusLabels status_labels = GetSyncStatusLabelsForSettings(
 -       SyncServiceFactory::GetForProfile(profile_));
 - 
--@@ -1410,6 +1412,7 @@ void PeopleHandler::MaybeMarkSyncConfiguring() {
+-@@ -1409,6 +1411,7 @@ void PeopleHandler::MaybeMarkSyncConfiguring() {
 - }
 - 
 - bool PeopleHandler::IsProfileAuthNeededOrHasErrors() {
@@ -1542,15 +1572,15 @@ index 60fa109ab..000000000
 -              signin::ConsentLevel::kSync) ||
 -          SigninErrorControllerFactory::GetForProfile(profile_)->HasError();
 diff --git a/patches/components-signin-public-base-signin_switches.cc.patch b/patches/components-signin-public-base-signin_switches.cc.patch
-index 9f2090eab..5d25bbfad 100644
+index d9507c3aa..a949a95b8 100644
 --- a/patches/components-signin-public-base-signin_switches.cc.patch
 +++ b/patches/components-signin-public-base-signin_switches.cc.patch
-@@ -32,14 +32,3 @@ index b53015963cf7b66d2348a0482fa7bbb71d78c494..c18704858624d840129cf64610ef8686
-  #endif  // BUILDFLAG(IS_ANDROID)
-  
-  #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
--@@ -1006,8 +1006,8 @@ BASE_FEATURE(kSupportWebSigninAddSession, base::FEATURE_ENABLED_BY_DEFAULT);
-- BASE_FEATURE(kSwitchToIncognitoInSettings, base::FEATURE_ENABLED_BY_DEFAULT);
+@@ -14,14 +14,3 @@ index 28ba1f1582e7b30e85e43f8e8ad3f3e4e3710c8d..d75c9ece72c779a5ff5bbb74a5edf5b7
+  #endif
+  bool IsFirstRunDesktopRefreshEnabled(bool is_in_search_engine_choice_region) {
+    if (is_in_search_engine_choice_region &&
+-@@ -938,8 +938,8 @@ BASE_FEATURE(kSupportSigninInterceptionInPopups,
+- BASE_FEATURE(kSupportWebSigninAddSession, base::FEATURE_ENABLED_BY_DEFAULT);
 - #endif  // BUILDFLAG(IS_ANDROID)
 - 
 --BASE_FEATURE(kSyncEnableBookmarksInTransportMode,
@@ -1562,23 +1592,26 @@ index 9f2090eab..5d25bbfad 100644
 - BASE_FEATURE(kUndoChromeOsUseConsentLevelSignin,
 diff --git a/patches/components-sync-base-features.cc.patch b/patches/components-sync-base-features.cc.patch
 deleted file mode 100644
-index abb03239c..000000000
+index 6f463df1c..000000000
 --- a/patches/components-sync-base-features.cc.patch
 +++ /dev/null
-@@ -1,21 +0,0 @@
+@@ -1,24 +0,0 @@
 -diff --git a/components/sync/base/features.cc b/components/sync/base/features.cc
--index 1125b71dd947b3f5244e23f0768b202bd7ee353c..464a6d0e9787d3dbb82902eb7f863b49c183b6cf 100644
+-index 134b76777595b55e7af29b3f547687d3881082ad..6d3985e7d58b1d31d336510ab41d7218fd94471e 100644
 ---- a/components/sync/base/features.cc
 -+++ b/components/sync/base/features.cc
--@@ -56,6 +56,7 @@ BASE_FEATURE(kSyncEnableContactInfoDataTypeForDasherUsers,
--              base::FEATURE_DISABLED_BY_DEFAULT);
+-@@ -35,9 +35,7 @@ BASE_FEATURE(kSyncNotebook, base::FEATURE_DISABLED_BY_DEFAULT);
 - 
-- bool IsReplaceSyncPromosWithSignInPromosEnabled() {
--+  if ((true)) return false;
--   return true;
-- }
+- BASE_FEATURE(kSyncJourney, base::FEATURE_DISABLED_BY_DEFAULT);
 - 
--@@ -83,7 +84,7 @@ DEFINE_SYNC_AUTOFILL_AI_FEATURE(kSyncAccountSettings);
+--BASE_FEATURE_WITH_COUNTRY_RESTRICTIONS(kSyncAutofillEntitySuppression,
+--                                       base::FEATURE_ENABLED_FOR_COUNTRIES,
+--                                       "us");
+-+BASE_OVERRIDDEN_FEATURE(kSyncAutofillEntitySuppression, base::FEATURE_DISABLED_BY_DEFAULT);
+- 
+- #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_IOS)
+- BASE_FEATURE(kUnoPhase2FollowUp, base::FEATURE_ENABLED_BY_DEFAULT);
+-@@ -84,7 +82,7 @@ DEFINE_SYNC_AUTOFILL_AI_FEATURE(kSyncAccountSettings);
 - DEFINE_SYNC_AUTOFILL_AI_FEATURE(kSyncAutofillValuable);
 - #endif
 - 
@@ -1611,10 +1644,10 @@ index 435495b43..000000000
 -     return;
 diff --git a/rewrite/chrome/browser/resources/settings/people_page/sync_controls.ts.yaml b/rewrite/chrome/browser/resources/settings/people_page/sync_controls.ts.yaml
 deleted file mode 100644
-index 67e016b21..000000000
+index 88d791138..000000000
 --- a/rewrite/chrome/browser/resources/settings/people_page/sync_controls.ts.yaml
 +++ /dev/null
-@@ -1,73 +0,0 @@
+@@ -1,72 +0,0 @@
 -# Copyright (c) 2026 The Brave Authors. All rights reserved.
 -# This Source Code Form is subject to the terms of the Mozilla Public
 -# License, v. 2.0. If a copy of the MPL was not distributed with this file,
@@ -1659,7 +1692,7 @@ index 67e016b21..000000000
 -      replace: '\1this.syncPrefs?.syncAllDataTypes;'
 -
 -  - description: |-
--      Declare the AI Chat sync toggle's reactive properties.
+-      Declare the AI Chat sync toggle's label as a reactive property.
 -    regex:
 -      re_pattern:
 -        '(static override get properties\(\) \{\n *return \{.*?\n)( *)(\};\n
@@ -1667,7 +1700,6 @@ index 67e016b21..000000000
 -      re_flags: [DOTALL]
 -      replace: |-
 -        \1
--              isAiChatSyncEnabled_: {type: Boolean},
 -              aiChatCheckboxLabel_: {type: String},
 -        \2\3
 -
@@ -1679,7 +1711,7 @@ index 67e016b21..000000000
 -    regex:
 -      re_pattern: '(\n)( *)(override connectedCallback\(\) \{)'
 -      replace: |-
--        \1\2protected accessor isAiChatSyncEnabled_: boolean =
+-        \1\2protected readonly isAiChatSyncEnabled_: boolean =
 -        \2    loadTimeData.valueExists('isBraveSyncAIChatEnabled') &&
 -        \2    loadTimeData.getBoolean('isBraveSyncAIChatEnabled');
 -        \2protected accessor aiChatCheckboxLabel_: string =
@@ -1726,8 +1758,86 @@ index 619358672..000000000
 -          std::move(result_callback).Run(ProfileMenuAvatarButtonPromoInfo{});
 -          return;
 -        }
+diff --git a/rewrite/chrome/browser/ui/chrome_pages.cc.yaml b/rewrite/chrome/browser/ui/chrome_pages.cc.yaml
+deleted file mode 100644
+index 82547ad50..000000000
+--- a/rewrite/chrome/browser/ui/chrome_pages.cc.yaml
++++ /dev/null
+@@ -1,18 +0,0 @@
+-# Copyright (c) 2026 The Brave Authors. All rights reserved.
+-# This Source Code Form is subject to the terms of the Mozilla Public
+-# License, v. 2.0. If a copy of the MPL was not distributed with this file,
+-# You can obtain one at https://mozilla.org/MPL/2.0/.
+-
+-substitutions:
+-  - description: |-
+-      Open Brave's own sync setup page for the sync setup sub page.
+-
+-      kBraveSyncSetupPath comes from brave/components/constants/
+-      webui_url_constants.h, which the chromium_src shadow includes before
+-      re-including this file.
+-    preempt_function_impl:
+-      function_name: GetSettingsUrl
+-      code: |-
+-        if (sub_page == kSyncSetupSubPage) {
+-          return GetSettingsUrl(kBraveSyncSetupPath);
+-        }
+diff --git a/rewrite/chrome/browser/ui/startup/first_run_service.cc.yaml b/rewrite/chrome/browser/ui/startup/first_run_service.cc.yaml
+deleted file mode 100644
+index 83069eae3..000000000
+--- a/rewrite/chrome/browser/ui/startup/first_run_service.cc.yaml
++++ /dev/null
+@@ -1,24 +0,0 @@
+-# Copyright (c) 2026 The Brave Authors. All rights reserved.
+-# This Source Code Form is subject to the terms of the Mozilla Public
+-# License, v. 2.0. If a copy of the MPL was not distributed with this file,
+-# You can obtain one at https://mozilla.org/MPL/2.0/.
+-
+-substitutions:
+-  - description: |-
+-      Keep the original profile name when finishing the first run.
+-
+-      Because kSigninAllowed is set to false ComputeDevicePolicyEffect returns
+-      PolicyEffect::kDisabled and TryMarkFirstRunAlreadyFinished calls
+-      FinishFirstRun with FinishedReason::kSkippedByPolicies. Because we don't
+-      have a primary account, FirstRunService::FinishFirstRun ends up in the
+-      code path that picks the enterprise profile name ("Work"). We don't want
+-      this change to happen, so use the original profile name instead.
+-
+-      BraveKeepOriginalProfileName() is defined in the chromium_src shadow,
+-      above the re-included upstream file. It ignores the name it is given,
+-      reads the original one from the profile attributes and calls
+-      FinalizeNewProfileSetup() with it. The call is a single-site literal
+-      swap, so no rewriter for function bodies fits.
+-    regex:
+-      pattern: 'FinalizeNewProfileSetup('
+-      replace: 'BraveKeepOriginalProfileName('
+diff --git a/rewrite/chrome/browser/ui/startup/first_run_service_browsertest.cc.yaml b/rewrite/chrome/browser/ui/startup/first_run_service_browsertest.cc.yaml
+deleted file mode 100644
+index 5ccbf19a7..000000000
+--- a/rewrite/chrome/browser/ui/startup/first_run_service_browsertest.cc.yaml
++++ /dev/null
+@@ -1,18 +0,0 @@
+-# Copyright (c) 2026 The Brave Authors. All rights reserved.
+-# This Source Code Form is subject to the terms of the Mozilla Public
+-# License, v. 2.0. If a copy of the MPL was not distributed with this file,
+-# You can obtain one at https://mozilla.org/MPL/2.0/.
+-
+-substitutions:
+-  - description: Include Brave specific header includes
+-    add_include:
+-      header:
+-        - brave/grit/brave_generated_resources.h
+-
+-  - description: |-
+-      Brave does not let the first run experience rename the profile to
+-      "Work" (see first_run_service.cc.yaml), so expect the default profile
+-      name instead.
+-    regex:
+-      pattern: 'IDS_SIGNIN_DICE_WEB_INTERCEPT_ENTERPRISE_PROFILE_NAME'
+-      replace: 'IDS_PROFILE_MENU_BRAVE_PLACEHOLDER_PROFILE_NAME'
 diff --git a/rewrite/chrome/browser/ui/tabs/recent_tabs_sub_menu_model.cc.yaml b/rewrite/chrome/browser/ui/tabs/recent_tabs_sub_menu_model.cc.yaml
-index 0e0e0340c..9f3d7b391 100644
+index 5c1e4d685..9f3d7b391 100644
 --- a/rewrite/chrome/browser/ui/tabs/recent_tabs_sub_menu_model.cc.yaml
 +++ b/rewrite/chrome/browser/ui/tabs/recent_tabs_sub_menu_model.cc.yaml
 @@ -4,19 +4,6 @@
@@ -1742,7 +1852,7 @@ index 0e0e0340c..9f3d7b391 100644
 -      always fallback to showing the "no device tabs" placeholder.
 -    regex:
 -      re_pattern: |-
--        (if\ \(!open_tabs\ \|\|\ !open_tabs->GetAllForeignSessions\(&sessions\)\)\ {.*?)if\ \(open_tabs\)
+-        (if\ \(!open_tabs\ \|\|\ !open_tabs->GetAllForeignSessions\(\s*&sessions\b.*?\)\)\ {.*?)if\ \(open_tabs\)
 -      re_flags: [DOTALL]
 -      replace: |-
 -        \1if ((true))
@@ -1834,27 +1944,24 @@ index 882e4489c..000000000
 -      pattern: AccountConsistencyModeManager::IsDiceSignInAllowed()
 -      replace: /* AccountConsistencyModeManager::IsDiceSignInAllowed() */ false
 diff --git a/rewrite/components/signin/public/base/signin_switches.cc.yaml b/rewrite/components/signin/public/base/signin_switches.cc.yaml
-index 772e16d1c..c2b0bb31c 100644
+index ddb75adbc..41d5b035b 100644
 --- a/rewrite/components/signin/public/base/signin_switches.cc.yaml
 +++ b/rewrite/components/signin/public/base/signin_switches.cc.yaml
-@@ -16,11 +16,6 @@ substitutions:
+@@ -15,8 +15,3 @@ substitutions:
+     set_feature_flag_default_state:
        feature_name: kFirstRunDesktopRefresh
        value: base::FEATURE_DISABLED_BY_DEFAULT
- 
+-
 -  - description: 'Ship kSyncEnableBookmarksInTransportMode disabled.'
 -    set_feature_flag_default_state:
 -      feature_name: kSyncEnableBookmarksInTransportMode
 -      value: base::FEATURE_DISABLED_BY_DEFAULT
--
-   - description: |-
-       Ship kProfileDiscOnAllPages disabled.
- 
 diff --git a/rewrite/components/sync/base/features.cc.yaml b/rewrite/components/sync/base/features.cc.yaml
 deleted file mode 100644
-index 1308ae715..000000000
+index 04fe653d5..000000000
 --- a/rewrite/components/sync/base/features.cc.yaml
 +++ /dev/null
-@@ -1,31 +0,0 @@
+@@ -1,28 +0,0 @@
 -# Copyright (c) 2026 The Brave Authors. All rights reserved.
 -# This Source Code Form is subject to the terms of the Mozilla Public
 -# License, v. 2.0. If a copy of the MPL was not distributed with this file,
@@ -1873,25 +1980,22 @@ index 1308ae715..000000000
 -        base::FEATURE_DISABLED_BY_DEFAULT);'
 -
 -  - description: |-
--      Override IsReplaceSyncPromosWithSignInPromosEnabled to be always false.
+-      Ship kSyncAutofillEntitySuppression disabled.
 -
--      Brave has no Google sign-in, so the sign-in promo variants of the sync UI
--      never apply. On `brave://history/syncedTabs` they showed a `sign in and
--      sync history` banner and cleared the list of tabs from other devices on
--      every identity state update.
--
--      This prevents showing sign-in promo on History => Tabs from other devices
--      page, as Brave has no Google sign-in.
--    preempt_function_impl:
--      function_name: IsReplaceSyncPromosWithSignInPromosEnabled
--      code: |-
--        if ((true)) return false;
+-      Upstream enables it in the US, where Brave derives the variations country
+-      from the locale. It registers AUTOFILL_ENTITY_SUPPRESSION, which is an
+-      always-preferred sync type that Brave does not use.
+-    regex:
+-      re_pattern: 'BASE_FEATURE_WITH_COUNTRY_RESTRICTIONS\(kSyncAutofillEntitySuppression,\s*base::FEATURE_ENABLED_FOR_COUNTRIES,\s*"us"\);'
+-      replace:
+-        'BASE_OVERRIDDEN_FEATURE(kSyncAutofillEntitySuppression,
+-        base::FEATURE_DISABLED_BY_DEFAULT);'
 diff --git a/rewrite/components/sync/base/features.h.yaml b/rewrite/components/sync/base/features.h.yaml
 deleted file mode 100644
-index d36a4e66b..000000000
+index 9c6d2afae..000000000
 --- a/rewrite/components/sync/base/features.h.yaml
 +++ /dev/null
-@@ -1,14 +0,0 @@
+@@ -1,23 +0,0 @@
 -# Copyright (c) 2026 The Brave Authors. All rights reserved.
 -# This Source Code Form is subject to the terms of the Mozilla Public
 -# License, v. 2.0. If a copy of the MPL was not distributed with this file,
@@ -1906,6 +2010,15 @@ index d36a4e66b..000000000
 -    regex:
 -      pattern: 'DECLARE_SYNC_AUTOFILL_AI_FEATURE(kSyncAutofillValuableMetadata);'
 -      replace: 'BASE_DECLARE_FEATURE(kSyncAutofillValuableMetadata);'
+-
+-  - description: |-
+-      Declare kSyncAutofillEntitySuppression without a country restriction.
+-
+-      features.cc ships this feature as a plain, always-disabled BASE_FEATURE,
+-      so the declaration must agree on the type.
+-    regex:
+-      pattern: 'BASE_DECLARE_FEATURE_WITH_COUNTRY_RESTRICTIONS(kSyncAutofillEntitySuppression);'
+-      replace: 'BASE_DECLARE_FEATURE(kSyncAutofillEntitySuppression);'
 diff --git a/rewrite/components/sync/service/sync_auth_manager.cc.yaml b/rewrite/components/sync/service/sync_auth_manager.cc.yaml
 deleted file mode 100644
 index b9880f8a2..000000000
@@ -1942,17 +2055,21 @@ index b9880f8a2..000000000
 -          return;
 -        }
 diff --git a/test/filters/components_unittests.filter b/test/filters/components_unittests.filter
-index a39a9eaa5..5a83bfb50 100644
+index 93ba19a41..c3f467661 100644
 --- a/test/filters/components_unittests.filter
 +++ b/test/filters/components_unittests.filter
-@@ -113,18 +113,6 @@
+@@ -125,22 +125,6 @@
  # These tests fail because we disable commerce::kShoppingList
  -ShoppingServiceTest.TestShoppingListEligible_CountryAndLocale_RegionLaunched
  
+-# #brave-sync-auth-account
 -# These tests fail because we override SyncAuthManager::DetermineAccountToUse.
+--All/SyncServiceImplTrustedVaultIneligiblePassphraseTest.*
 --SyncServiceImplStartupWithDetermineAccountTypeTest.StartupWithConsumerAccount
 --SyncServiceImplStartupWithDetermineAccountTypeTest.StartupWithManagedAccount
+--SyncServiceImplTrustedVaultEnrollmentTest.*
 -
+-# #brave-sync-auth-managed-status
 -# These tests fail because we force a resolved (non-managed) consumer status in
 -# SyncAuthManager::ActiveAccount::StartDeterminingAccountType, skipping
 -# AccountManagedStatusFinder, since Brave Sync uses a fake account with no
@@ -1961,19 +2078,22 @@ index a39a9eaa5..5a83bfb50 100644
 --SyncAuthManagerTest.DeterminesAccountTypeAsynchronously
 --SyncAuthManagerTest.DeterminesAccountTypeSynchronously
 -
+ # #brave-search-engine-keywords
  # This test fails because we use different search engine keywords.
  -SearchEngineChoiceEligibilityTest.ChoiceScreenConditions_SkipFor3p_Waffle
- 
 diff --git a/test/filters/unit_tests.filter b/test/filters/unit_tests.filter
-index 5e8592812..3bab519e7 100644
+index 39777c108..e8b7bea4a 100644
 --- a/test/filters/unit_tests.filter
 +++ b/test/filters/unit_tests.filter
-@@ -129,8 +129,6 @@
- -PinnedToolbarActionsContainerTest.*
- 
- # Disabling signin promo tests as Brave does not support them.
---AccountAwareSignInPromoDelegateTest.*
+@@ -203,8 +203,6 @@
+ # These tests fail because we don't show the history sync promo
+ -AccountAwareSignInPromoDelegateTest.*
+ -BrowsingHistoryHandlerHistorySyncPromoTest.ShouldShowHistoryPageHistorySyncPromo*/*
 --ShowSigninPromoTest*.*
- -SigninPromoTabHelperTest.*
+--SigninPromoTabHelperTest.*
  
- # This test crashes due to invalid memory access as described in the comment in
+ # #no-avatar-promos
+ # These tests expect an avatar button promo, which Brave never computes
+-- 
+2.53.0
+

@@ -45,10 +45,13 @@ export async function mangleSettingsTemplate(brave, page) {
 // Evaluate the template's conditionals before checking the resulting markup.
 export function renderSettingsTemplate(source, element) {
   const litImport = /^import \{html\} from 'chrome:\/\/resources\/lit\/v3_0\/lit\.rollup\.js';$/m;
+  const routesImport = /^import \{routes\} from '\.\.\/route\.js';$/m;
   assert.match(source, litImport);
-  const javascript = stripTypeScriptTypes(source.replace(litImport, ''))
+  const javascript = stripTypeScriptTypes(
+      source.replace(litImport, '').replace(routesImport, ''))
       .replace('export function getHtml', 'function getHtml');
   const html = (strings, ...values) => String.raw({raw: strings}, ...values);
-  const render = new Function('html', `${javascript}\nreturn getHtml;`)(html);
+  const routes = new Proxy({}, {get: (_, prop) => String(prop)});
+  const render = new Function('html', 'routes', `${javascript}\nreturn getHtml;`)(html, routes);
   return JSDOM.fragment(render.call(element));
 }

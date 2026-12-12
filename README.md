@@ -11,11 +11,9 @@ maintained in `patches/series`, including the Windows patch-parser and Wintun
 build fixes. The fifth and sixth patches add GitHub updates to the Windows
 browser in both release and local build configurations. The seventh lets this
 independent release build omit unused Brave backend keys.
-The eighth fixes a DevTools context lookup crash when automation discovers a
-tab whose web contents have detached.
-The ninth makes direct launches of the packaged executable use the same profile
+Patch 0009 makes direct launches of the packaged executable use the same profile
 as its shortcuts.
-The tenth registers taskbar windows with the installer's application identity
+Patch 0010 registers taskbar windows with the installer's application identity
 and launches pinned windows through the stable launcher.
 Google credentials and local browser profiles are excluded. The Brave client
 service key is supplied through an Actions secret and compiled into the browser.
@@ -23,7 +21,8 @@ service key is supplied through an Actions secret and compiled into the browser.
 The current patch base and minimum automatically selected source is **v1.103.34**
 (Chromium 160). Patch 0001 follows its nested Lit Settings templates and removes
 the Brave Sync rewrites that would override Chromium's Google account flow.
-Earlier patch revisions remain available in Git history.
+Chromium 160 also fixes detached-tab DevTools context lookup upstream, replacing
+the earlier patch 0008. Earlier patch revisions remain available in Git history.
 
 ## Automated builds
 

@@ -18,11 +18,12 @@ and launches pinned windows through the stable launcher.
 Google credentials and local browser profiles are excluded. The Brave client
 service key is supplied through an Actions secret and compiled into the browser.
 
-The current patch base and minimum automatically selected source is **v1.103.34**
+The current patch base and minimum automatically selected source is **v1.104.7**
 (Chromium 160). Patch 0001 follows its nested Lit Settings templates and removes
 the Brave Sync rewrites that would override Chromium's Google account flow.
-Chromium 160 also fixes detached-tab DevTools context lookup upstream, replacing
-the earlier patch 0008. Earlier patch revisions remain available in Git history.
+Upstream also fixed the Wintun hook Python path (replacing patches 0003 and 0004)
+and detached-tab DevTools context lookup (replacing patch 0008). Earlier patch
+revisions remain available in Git history.
 
 ## Automated builds
 

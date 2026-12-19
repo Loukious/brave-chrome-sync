@@ -1,4 +1,4 @@
-From 8ad0af2601ac0c83ea6b7a53182ea98383dbfb55 Mon Sep 17 00:00:00 2001
+From f3f5b11ae3b120b0358fefdca0366dbf78b10e96 Mon Sep 17 00:00:00 2001
 From: Brave Chrome Sync build <build@users.noreply.github.com>
 Date: Mon, 9 Nov 2026 15:25:05 +0100
 Subject: [PATCH] Restore Chromium Google sign-in and Sync paths
@@ -146,7 +146,7 @@ index e400bf3ce..bbf421897 100644
    if (!base::FeatureList::IsEnabled(brave_sync::features::kBraveSync)) {
      // Disable sync temporarily
 diff --git a/browser/brave_content_browser_client.cc b/browser/brave_content_browser_client.cc
-index 069a7bc28..344ee0646 100644
+index 6c15a7022..96d334b30 100644
 --- a/browser/brave_content_browser_client.cc
 +++ b/browser/brave_content_browser_client.cc
 @@ -118,6 +118,7 @@
@@ -157,7 +157,7 @@ index 069a7bc28..344ee0646 100644
  #include "chrome/grit/branded_strings.h"
  #include "components/content_settings/browser/page_specific_content_settings.h"
  #include "components/content_settings/core/browser/host_content_settings_map.h"
-@@ -1670,12 +1671,12 @@ bool BraveContentBrowserClient::HandleURLOverrideRewrite(
+@@ -1674,12 +1675,12 @@ bool BraveContentBrowserClient::HandleURLOverrideRewrite(
      return false;
    }
  
@@ -1587,14 +1587,14 @@ index e54a0f638..000000000
 -   html_source->AddBoolean("isBrowserSigninAllowed", IsBrowserSigninAllowed());
 -   html_source->AddBoolean("isForceSigninEnabled",
 diff --git a/patches/components-signin-public-base-signin_switches.cc.patch b/patches/components-signin-public-base-signin_switches.cc.patch
-index d9507c3aa..a949a95b8 100644
+index c7b79aee2..7a0696953 100644
 --- a/patches/components-signin-public-base-signin_switches.cc.patch
 +++ b/patches/components-signin-public-base-signin_switches.cc.patch
-@@ -14,14 +14,3 @@ index 28ba1f1582e7b30e85e43f8e8ad3f3e4e3710c8d..d75c9ece72c779a5ff5bbb74a5edf5b7
+@@ -14,14 +14,3 @@ index 3b3e943d1b54ca9bc52a6d387903877c2c77c7cd..dac43c42c1b512e0fbf046bccd69750a
   #endif
   bool IsFirstRunDesktopRefreshEnabled(bool is_in_search_engine_choice_region) {
     if (is_in_search_engine_choice_region &&
--@@ -938,8 +938,8 @@ BASE_FEATURE(kSupportSigninInterceptionInPopups,
+-@@ -946,8 +946,8 @@ BASE_FEATURE(kSupportSigninInterceptionInPopups,
 - BASE_FEATURE(kSupportWebSigninAddSession, base::FEATURE_ENABLED_BY_DEFAULT);
 - #endif  // BUILDFLAG(IS_ANDROID)
 - 
@@ -2004,7 +2004,7 @@ index 93ba19a41..c3f467661 100644
  # This test fails because we use different search engine keywords.
  -SearchEngineChoiceEligibilityTest.ChoiceScreenConditions_SkipFor3p_Waffle
 diff --git a/test/filters/unit_tests.filter b/test/filters/unit_tests.filter
-index 39777c108..e8b7bea4a 100644
+index 81ffa47f5..64ea7de15 100644
 --- a/test/filters/unit_tests.filter
 +++ b/test/filters/unit_tests.filter
 @@ -203,8 +203,6 @@

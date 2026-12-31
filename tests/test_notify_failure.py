@@ -20,14 +20,15 @@ LOG = ("2026-12-30T12:02:50.7673480Z error: patch failed: browser/a.cc:16\n"
 
 
 class FakeGh:
-    def __init__(self, issues=(), log=LOG):
-        self.issues, self.log, self.calls = issues, log, []
+    def __init__(self, issues=(), log=LOG, delayed=0):
+        self.issues, self.log, self.delayed, self.calls = issues, log, delayed, []
 
     def __call__(self, *args, stdin=None):
         self.calls.append((args, stdin))
         if args[0] == "api":
             if args[1].endswith("/logs"):
-                if self.log is None:
+                if self.log is None or self.delayed:
+                    self.delayed = max(0, self.delayed - 1)
                     raise subprocess.CalledProcessError(1, "gh")
                 return self.log
             return json.dumps(JOBS)
@@ -41,7 +42,7 @@ class FakeGh:
 
 class NotifyTests(unittest.TestCase):
     def run_with(self, fake, action, *args):
-        with patch("notify_failure.gh", fake):
+        with patch("notify_failure.gh", fake), patch("notify_failure.time.sleep"):
             action("owner/repo", "99", *args)
 
     def test_first_failure_opens_assigned_issue_with_cause(self):
@@ -65,6 +66,11 @@ class NotifyTests(unittest.TestCase):
         fake = FakeGh(log=None)
         self.run_with(fake, notify, "")
         self.assertEqual(len(fake.sent("issue", "create")), 1)
+
+    def test_log_published_late_is_still_included(self):
+        fake = FakeGh(delayed=2)
+        self.run_with(fake, notify, "v1.2.3")
+        self.assertIn("patch failed: browser/a.cc:16", fake.sent("issue", "create")[0][1])
 
     def test_success_closes_open_report_only(self):
         fake = FakeGh(issues=[7])

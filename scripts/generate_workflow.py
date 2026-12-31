@@ -201,6 +201,30 @@ jobs:
           GH_TOKEN: ${{{{ github.token }}}}
         run: python scripts/cleanup_artifacts.py --name browser-release --best-effort
 """
+    watched = ["detect", "extension-service", "patches", "prepare",
+               *[f"build-{stage}" for stage in range(1, count + 1)], "release"]
+    # A job that exceeds its time limit is reported as cancelled. !cancelled()
+    # is false only when someone cancels the entire run, which needs no report.
+    header += f"""  notify:
+    needs: [{', '.join(watched)}]
+    if: ${{{{ !cancelled() }}}}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: {CHECKOUT}
+        with:
+          persist-credentials: false
+      - name: Report failure or close the resolved report
+        env:
+          GH_TOKEN: ${{{{ github.token }}}}
+          STATUS: ${{{{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failed' || 'passed' }}}}
+          UPSTREAM_TAG: ${{{{ needs.detect.outputs.upstream_tag || inputs.upstream_tag }}}}
+        run: python3 scripts/notify_failure.py --status "$STATUS" --tag "$UPSTREAM_TAG"
+"""
     return header
 
 

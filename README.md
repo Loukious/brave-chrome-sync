@@ -18,7 +18,7 @@ and launches pinned windows through the stable launcher.
 Google credentials and local browser profiles are excluded. The Brave client
 service key is supplied through an Actions secret and compiled into the browser.
 
-The current patch base and minimum automatically selected source is **v1.104.7**
+The current patch base and minimum automatically selected source is **v1.104.41**
 (Chromium 160). Patch 0001 follows its nested Lit Settings templates and removes
 the Brave Sync rewrites that would override Chromium's Google account flow.
 Upstream also fixed the Wintun hook Python path (replacing patches 0003 and 0004)
@@ -39,6 +39,10 @@ build. Changes are included in the next daily build, or an explicitly requested
 manual build. You can select a specific published upstream tag with **Actions →
 Sync Brave, build Windows x64, release → Run workflow**. Manual build requests
 remain serialized behind an existing build and never cancel its progress.
+
+When a build fails, its last job opens an issue labelled `build-failure`, assigned
+to the repository owner, with the failed step and the relevant log lines. Further
+failures comment on the same issue, and the next successful run closes it.
 
 The workflow:
 

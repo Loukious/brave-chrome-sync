@@ -485,3 +485,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python scripts/cleanup_artifacts.py --name browser-release --best-effort
+  notify:
+    needs: [detect, extension-service, patches, prepare, build-1, build-2, build-3, build-4, build-5, build-6, build-7, build-8, build-9, build-10, build-11, build-12, build-13, build-14, build-15, build-16, release]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Report failure or close the resolved report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failed' || 'passed' }}
+          UPSTREAM_TAG: ${{ needs.detect.outputs.upstream_tag || inputs.upstream_tag }}
+        run: python3 scripts/notify_failure.py --status "$STATUS" --tag "$UPSTREAM_TAG"

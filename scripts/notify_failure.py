@@ -32,12 +32,14 @@ def excerpt(log, limit=15):
     return "\n".join([line for line in lines if INTERESTING.search(line)][:limit])
 
 
-def job_errors(repository, job, attempts=6, delay=10):
+def job_errors(repository, job, attempts=3, delay=10):
     # Logs can take a while to appear after a job ends, and a lost runner may
     # leave none at all. Still send the notification without them.
     for attempt in range(1, attempts + 1):
         try:
-            return excerpt(gh("api", f"repos/{repository}/actions/jobs/{job['id']}/logs"))
+            # gh refuses to print colored logs without this flag; excerpt() strips the colors.
+            return excerpt(gh("api", f"repos/{repository}/actions/jobs/{job['id']}/logs",
+                              "--allow-escape-sequences"))
         except subprocess.CalledProcessError as error:
             print(f"Log of {job['name']} is unavailable (attempt {attempt}/{attempts}): "
                   f"{(error.stderr or '').strip()[:300]}", flush=True)
